@@ -1,0 +1,134 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ATELIER\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "ATELIER — kiyim do'koni"
+msgstr "ATELIER — магазин одежды"
+
+msgid ""
+"ATELIER — zamonaviy kiyimlar onlayn do'koni: ko'ylaklar, shimlar va ustki "
+"kiyim."
+msgstr ""
+"ATELIER — интернет-магазин современной одежды: рубашки, брюки и верхняя "
+"одежда."
+
+msgid "Qidirish…"
+msgstr "Поиск…"
+
+msgid "Qidirish"
+msgstr "Поиск"
+
+msgid "Til"
+msgstr "Язык"
+
+msgid "Savat"
+msgstr "Корзина"
+
+msgid "© ATELIER. Barcha huquqlar himoyalangan."
+msgstr "© ATELIER. Все права защищены."
+
+msgid "Yangi kolleksiya"
+msgstr "Новая коллекция"
+
+msgid "Sizga mos kiyim, har kuni."
+msgstr "Одежда, которая вам подходит, каждый день."
+
+msgid "Kategoriyalar"
+msgstr "Категории"
+
+msgid "Hammasi"
+msgstr "Все"
+
+msgid "Hozircha mahsulot topilmadi."
+msgstr "Товары пока не найдены."
+
+msgid "Orqaga"
+msgstr "Назад"
+
+msgid "O'lcham"
+msgstr "Размер"
+
+msgid "Savatga qo'shish"
+msgstr "В корзину"
+
+msgid "Shunga o'xshash"
+msgstr "Похожие товары"
+
+msgid "so'm"
+msgstr "сум"
+
+msgid "Rasm %(n)s"
+msgstr "Фото %(n)s"
+
+msgid "O'lcham: %(size)s"
+msgstr "Размер: %(size)s"
+
+msgid "Soni"
+msgstr "Количество"
+
+msgid "Yangilash"
+msgstr "Обновить"
+
+msgid "O'chirish"
+msgstr "Удалить"
+
+msgid "Jami"
+msgstr "Итого"
+
+msgid "Buyurtma berish"
+msgstr "Оформить заказ"
+
+msgid "Savat bo'sh."
+msgstr "Корзина пуста."
+
+msgid "Xarid qilish"
+msgstr "К покупкам"
+
+msgid "Sizning buyurtmangiz"
+msgstr "Ваш заказ"
+
+msgid "Buyurtmani tasdiqlash"
+msgstr "Подтвердить заказ"
+
+msgid "To'lov yetkazib berilganda."
+msgstr "Оплата при получении."
+
+msgid "Rahmat"
+msgstr "Спасибо"
+
+msgid "Buyurtma #%(n)s"
+msgstr "Заказ №%(n)s"
+
+msgid "Rahmat, %(name)s!"
+msgstr "Спасибо, %(name)s!"
+
+msgid ""
+"Buyurtmangiz qabul qilindi. Tez orada %(phone)s raqamiga qo'ng'iroq qilamiz."
+msgstr "Ваш заказ принят. Мы скоро позвоним вам по номеру %(phone)s."
+
+msgid "Do'konga qaytish"
+msgstr "Вернуться в магазин"
+
+msgid "Ism"
+msgstr "Имя"
+
+msgid "Telefon"
+msgstr "Телефон"
+
+msgid "Manzil"
+msgstr "Адрес"
+
+msgid "Izoh"
+msgstr "Комментарий"
+
+msgid "Ismingizni to'liq kiriting."
+msgstr "Введите имя полностью."
+
+msgid "Telefon raqamini to'g'ri kiriting. Masalan: +998 90 123 45 67"
+msgstr "Введите номер телефона правильно. Например: +998 90 123 45 67"

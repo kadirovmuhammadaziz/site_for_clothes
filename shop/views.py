@@ -1,3 +1,5 @@
+import logging
+
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -6,6 +8,8 @@ from .cart import Cart
 from .forms import OrderForm
 from .models import Category, Order, OrderItem, Product
 from .telegram import notify_order
+
+log = logging.getLogger(__name__)
 
 
 def home(request):
@@ -17,7 +21,10 @@ def home(request):
         products = products.filter(category=category)
     q = request.GET.get("q", "").strip()
     if q:
-        products = products.filter(name__icontains=q)
+        # Qidiruv ikkala tilda ham ishlaydi
+        from django.db.models import Q
+
+        products = products.filter(Q(name__icontains=q) | Q(name_ru__icontains=q))
     return render(
         request,
         "shop/home.html",
@@ -31,7 +38,11 @@ def home(request):
 
 
 def product_detail(request, slug):
-    product = get_object_or_404(Product, slug=slug, is_active=True)
+    product = get_object_or_404(
+        Product.objects.select_related("category").prefetch_related("gallery"),
+        slug=slug,
+        is_active=True,
+    )
     related = Product.objects.filter(category=product.category, is_active=True).exclude(
         pk=product.pk
     )[:4]
@@ -79,6 +90,10 @@ def checkout(request):
     if request.method == "POST":
         form = OrderForm(request.POST)
         if form.is_valid():
+            if form.is_spam:
+                # Bot: buyurtma yaratilmaydi, lekin xato ham ko'rsatilmaydi.
+                log.warning("Spam (honeypot) aniqlandi, buyurtma yaratilmadi.")
+                return redirect("shop:home")
             with transaction.atomic():
                 order = form.save(commit=False)
                 order.total = sum(i["subtotal"] for i in items)
@@ -95,6 +110,7 @@ def checkout(request):
                     for i in items
                 )
             cart.clear()
+            request.session["last_order_id"] = order.pk
             notify_order(order)
             return redirect("shop:thanks", order_id=order.pk)
     else:
@@ -105,5 +121,8 @@ def checkout(request):
 
 
 def thanks(request, order_id):
+    # Shaxsiy ma'lumot (ism, telefon) ko'rinadi: faqat shu buyurtmani bergan brauzerga ochiladi.
+    if request.session.get("last_order_id") != order_id:
+        return redirect("shop:home")
     order = get_object_or_404(Order, pk=order_id)
     return render(request, "shop/thanks.html", {"order": order})

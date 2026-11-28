@@ -1,23 +1,48 @@
 {% extends "shop/base.html" %}
-{% load humanize %}
-{% block title %}{{ product.name }} — ATELIER{% endblock %}
+{% load humanize i18n shop_extras %}
+{% block title %}{{ product.title }} — ATELIER{% endblock %}
+{% block meta_description %}{{ product.text|default:product.title|truncatechars:155 }}{% endblock %}
+{% block og %}
+  <meta property="og:site_name" content="ATELIER">
+  <meta property="og:type" content="product">
+  <meta property="og:title" content="{{ product.title }}">
+  <meta property="og:description" content="{{ product.text|default:product.title|truncatechars:155 }}">
+  <meta property="og:url" content="{% canonical_url %}">
+  {% if product.image %}<meta property="og:image" content="{% abs_media product.image %}">{% endif %}
+  <meta property="product:price:amount" content="{{ product.price }}">
+  <meta property="product:price:currency" content="UZS">
+{% endblock %}
+{% block extra_head %}{% product_jsonld product %}{% endblock %}
 {% block content %}
-<a class="back" href="{% url 'shop:home' %}">← Orqaga</a>
+<a class="back" href="{% url 'shop:home' %}">← {% trans "Orqaga" %}</a>
 <section class="detail">
-  <div class="detail-img">
-    {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}">{% else %}<span class="noimg">ATELIER</span>{% endif %}
+  {% with images=product.images %}
+  <div class="detail-media">
+    <div class="detail-img">
+      {% if images %}<img id="gallery-main" src="{{ images.0.url }}" alt="{{ product.title }}">{% else %}<span class="noimg">ATELIER</span>{% endif %}
+    </div>
+    {% if images|length > 1 %}
+    <div class="thumbs">
+      {% for img in images %}
+        <button type="button" class="thumb" data-gallery-thumb data-src="{{ img.url }}"{% if forloop.first %} aria-current="true"{% endif %} aria-label="{% blocktrans with n=forloop.counter %}Rasm {{ n }}{% endblocktrans %}">
+          <img src="{{ img.url }}" alt="" loading="lazy">
+        </button>
+      {% endfor %}
+    </div>
+    {% endif %}
   </div>
+  {% endwith %}
   <div class="detail-info">
-    <p class="eyebrow">{{ product.category.name }}</p>
-    <h1>{{ product.name }}</h1>
-    <p class="price big">{{ product.price|intcomma }} so'm</p>
-    <p class="desc">{{ product.description|linebreaksbr }}</p>
+    <p class="eyebrow">{{ product.category.title }}</p>
+    <h1>{{ product.title }}</h1>
+    <p class="price big">{{ product.price|intcomma }} {% trans "so'm" %}</p>
+    <p class="desc">{{ product.text|linebreaksbr }}</p>
 
     <form method="post" action="{% url 'shop:cart_add' product.id %}">
       {% csrf_token %}
       {% if product.size_list %}
         <fieldset class="sizes">
-          <legend>O'lcham</legend>
+          <legend>{% trans "O'lcham" %}</legend>
           {% for s in product.size_list %}
             <label class="size">
               <input type="radio" name="size" value="{{ s }}" {% if forloop.first %}checked{% endif %}>
@@ -26,15 +51,16 @@
           {% endfor %}
         </fieldset>
       {% endif %}
-      <button class="btn" type="submit">Savatga qo'shish</button>
+      <button class="btn" type="submit">{% trans "Savatga qo'shish" %}</button>
     </form>
   </div>
 </section>
 
 {% if related %}
-<h2 class="section-title">Shunga o'xshash</h2>
+<h2 class="section-title">{% trans "Shunga o'xshash" %}</h2>
 <div class="grid">
   {% for p in related %}{% include "shop/_card.html" %}{% endfor %}
 </div>
 {% endif %}
 {% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'shop/gallery.js' %}" defer></script>{% endblock %}

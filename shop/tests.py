@@ -93,3 +93,235 @@ class TelegramTests(TestCase):
         text = format_order(order)
         self.assertIn("Ko'ylak (M) × 2", text)
         self.assertIn("300,000", text)
+
+
+# ---------------------------------------------------------------------------
+# Yangi imkoniyatlar: telefon, spam, tillar, SEO, galereya, admin
+# ---------------------------------------------------------------------------
+import json
+import re
+
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+
+from .forms import OrderForm
+from .models import ProductImage
+
+PNG = (
+    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4"
+    b"\x89\x00\x00\x00\rIDATx\x9cc\xf8\xff\xff?\x00\x05\xfe\x02\xfe\xa7\x9a\xa0\xa0\x00\x00\x00\x00IEND\xaeB`\x82"
+)
+
+
+def make_shop():
+    cat = Category.objects.create(name="Ko'ylaklar", name_ru="Рубашки", slug="koylaklar")
+    prod = Product.objects.create(
+        category=cat, name="Oq ko'ylak", name_ru="Белая рубашка", slug="oq-koylak",
+        description="Paxtadan", description_ru="Из хлопка", price=150000, sizes="S,M",
+    )
+    return cat, prod
+
+
+def order_data(**kw):
+    data = {"full_name": "Ali Valiyev", "phone": "+998 90 123 45 67", "address": "Toshkent"}
+    data.update(kw)
+    return data
+
+
+class PhoneAndSpamTests(TestCase):
+    def check_phone(self, raw):
+        form = OrderForm(order_data(phone=raw))
+        return form.cleaned_data["phone"] if form.is_valid() else None
+
+    def test_phone_formats_are_normalized(self):
+        for raw in ["+998 90 123 45 67", "998901234567", "90 123-45-67", "(90) 1234567", "+998901234567"]:
+            self.assertEqual(self.check_phone(raw), "+998901234567", raw)
+
+    def test_bad_phones_rejected(self):
+        for raw in ["abc", "123", "+7 999 123 45 67", "+998 90 123 45", "99890123456789"]:
+            self.assertIsNone(self.check_phone(raw), raw)
+
+    def test_name_is_cleaned_and_min_length(self):
+        form = OrderForm(order_data(full_name="  Ali   Valiyev "))
+        self.assertTrue(form.is_valid())
+        self.assertEqual(form.cleaned_data["full_name"], "Ali Valiyev")
+        self.assertFalse(OrderForm(order_data(full_name="A")).is_valid())
+
+    def test_honeypot_blocks_bot_without_creating_order(self):
+        _, prod = make_shop()
+        self.client.post(reverse("shop:cart_add", args=[prod.id]), {"size": "S"})
+        r = self.client.post(reverse("shop:checkout"), order_data(website="http://spam.example"))
+        self.assertRedirects(r, reverse("shop:home"), fetch_redirect_response=False)
+        self.assertEqual(Order.objects.count(), 0)
+
+    @patch("shop.views.notify_order")
+    def test_phone_is_saved_normalized(self, _):
+        _, prod = make_shop()
+        self.client.post(reverse("shop:cart_add", args=[prod.id]), {"size": "S"})
+        self.client.post(reverse("shop:checkout"), order_data(phone="90 123 45 67"))
+        self.assertEqual(Order.objects.get().phone, "+998901234567")
+
+
+class ThanksPrivacyTests(TestCase):
+    @patch("shop.views.notify_order")
+    def test_thanks_only_for_own_order(self, _):
+        _, prod = make_shop()
+        self.client.post(reverse("shop:cart_add", args=[prod.id]), {"size": "S"})
+        self.client.post(reverse("shop:checkout"), order_data())
+        order = Order.objects.get()
+        self.assertContains(self.client.get(reverse("shop:thanks", args=[order.pk])), "Ali Valiyev")
+        # boshqa brauzer (sessiyasiz) boshqaning ma'lumotini ko'ra olmaydi
+        from django.test import Client
+
+        stranger = Client().get(reverse("shop:thanks", args=[order.pk]))
+        self.assertRedirects(stranger, reverse("shop:home"), fetch_redirect_response=False)
+
+
+class LanguageTests(TestCase):
+    def setUp(self):
+        self.cat, self.prod = make_shop()
+
+    def test_root_redirects_to_language_prefix(self):
+        r = self.client.get("/")
+        self.assertEqual(r.status_code, 302)
+        self.assertRegex(r["Location"], r"^/(uz|ru)/$")
+
+    def test_uz_and_ru_pages(self):
+        uz = self.client.get("/uz/")
+        self.assertContains(uz, "Savat")
+        self.assertContains(uz, "Oq ko&#x27;ylak")
+        ru = self.client.get("/ru/")
+        self.assertContains(ru, "Корзина")
+        self.assertContains(ru, "Белая рубашка")
+        self.assertContains(ru, 'lang="ru"')
+        self.assertNotContains(ru, "Oq ko&#x27;ylak")
+
+    def test_ru_falls_back_to_uz_when_translation_empty(self):
+        Product.objects.filter(pk=self.prod.pk).update(name_ru="")
+        self.assertContains(self.client.get("/ru/"), "Oq ko&#x27;ylak")
+
+    def test_language_switch_links_keep_the_same_page(self):
+        r = self.client.get(f"/uz/product/{self.prod.slug}/")
+        self.assertContains(r, f'href="/ru/product/{self.prod.slug}/"')
+
+    def test_ru_search_by_russian_name(self):
+        self.assertContains(self.client.get("/ru/", {"q": "рубашка"}), "Белая рубашка")
+
+    def test_ru_validation_messages_and_labels(self):
+        self.client.post("/ru/cart/add/%d/" % self.prod.id, {"size": "S"})
+        r = self.client.post("/ru/checkout/", order_data(phone="123"))
+        self.assertContains(r, "Введите номер телефона правильно")
+        self.assertContains(r, "Телефон")
+
+
+class SeoTests(TestCase):
+    def setUp(self):
+        self.cat, self.prod = make_shop()
+
+    def test_head_has_canonical_hreflang_and_og(self):
+        r = self.client.get("/uz/")
+        self.assertContains(r, 'rel="canonical" href="http://testserver/uz/"')
+        self.assertContains(r, 'hreflang="ru" href="http://testserver/ru/"')
+        self.assertContains(r, 'hreflang="x-default"')
+        self.assertContains(r, 'property="og:title"')
+
+    def test_product_page_jsonld_and_og(self):
+        r = self.client.get(f"/ru/product/{self.prod.slug}/")
+        html = r.content.decode()
+        m = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+        data = json.loads(m.group(1))
+        self.assertEqual(data["@type"], "Product")
+        self.assertEqual(data["name"], "Белая рубашка")
+        self.assertEqual(data["offers"]["price"], "150000")
+        self.assertEqual(data["offers"]["priceCurrency"], "UZS")
+        self.assertContains(r, 'property="og:type" content="product"')
+
+    def test_jsonld_escapes_script_breakers(self):
+        Product.objects.filter(pk=self.prod.pk).update(description="x</script><script>alert(1)</script>")
+        html = self.client.get(f"/uz/product/{self.prod.slug}/").content.decode()
+        m = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+        self.assertNotIn("<", m.group(1))
+
+    def test_private_pages_are_noindex(self):
+        for url in ["/uz/cart/"]:
+            self.assertContains(self.client.get(url), 'name="robots" content="noindex,nofollow"')
+        self.assertContains(self.client.get("/uz/", {"q": "x"}), 'content="noindex,follow"')
+
+    def test_sitemap_lists_products_in_both_languages(self):
+        r = self.client.get("/sitemap.xml")
+        self.assertEqual(r.status_code, 200)
+        body = r.content.decode()
+        self.assertIn(f"/uz/product/{self.prod.slug}/", body)
+        self.assertIn(f"/ru/product/{self.prod.slug}/", body)
+        Product.objects.filter(pk=self.prod.pk).update(is_active=False)
+        self.assertNotIn("/product/oq-koylak/", self.client.get("/sitemap.xml").content.decode())
+
+    def test_robots_txt(self):
+        r = self.client.get("/robots.txt")
+        self.assertEqual(r["Content-Type"].split(";")[0], "text/plain")
+        self.assertContains(r, "Disallow: /admin/")
+        self.assertContains(r, "Sitemap: http://testserver/sitemap.xml")
+
+
+class GalleryTests(TestCase):
+    def test_images_property_and_gallery_rendering(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp, override_settings(MEDIA_ROOT=tmp):
+            _, prod = make_shop()
+            prod.image = SimpleUploadedFile("main.png", PNG, content_type="image/png")
+            prod.save()
+            ProductImage.objects.create(
+                product=prod, position=2, image=SimpleUploadedFile("b.png", PNG, content_type="image/png")
+            )
+            ProductImage.objects.create(
+                product=prod, position=1, image=SimpleUploadedFile("a.png", PNG, content_type="image/png")
+            )
+            prod.refresh_from_db()
+            names = [i.name for i in prod.images]
+            self.assertEqual(len(names), 3)
+            self.assertIn("gallery/a", names[1])  # tartib: position bo'yicha
+            r = self.client.get(f"/uz/product/{prod.slug}/")
+            self.assertContains(r, "data-gallery-thumb", count=3)
+            self.assertContains(r, "gallery.js")
+
+    def test_single_image_has_no_thumbs(self):
+        _, prod = make_shop()
+        r = self.client.get(f"/uz/product/{prod.slug}/")
+        self.assertNotContains(r, "data-gallery-thumb")
+
+
+class AdminTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.cat, cls.prod = make_shop()
+        cls.order = Order.objects.create(full_name="Ali", phone="+998901234567", address="x", total=150000)
+        cls.admin = get_user_model().objects.create_superuser("boss", "b@x.uz", "pass12345")
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+
+    def test_all_admin_pages_load(self):
+        for url in [
+            "/admin/shop/category/", "/admin/shop/product/", "/admin/shop/order/",
+            "/admin/shop/product/add/", f"/admin/shop/product/{self.prod.pk}/change/",
+            f"/admin/shop/order/{self.order.pk}/change/", "/admin/shop/category/add/",
+        ]:
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+
+    def test_orders_cannot_be_added_in_admin(self):
+        self.assertEqual(self.client.get("/admin/shop/order/add/").status_code, 403)
+
+    def test_bulk_status_action(self):
+        r = self.client.post(
+            "/admin/shop/order/",
+            {"action": "mark_confirmed", "_selected_action": [self.order.pk]},
+            follow=True,
+        )
+        self.assertEqual(r.status_code, 200)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, "confirmed")
+
+    def test_product_list_shows_editable_price(self):
+        self.assertContains(self.client.get("/admin/shop/product/"), 'name="form-0-price"')

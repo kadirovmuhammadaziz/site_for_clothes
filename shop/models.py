@@ -1,9 +1,20 @@
 from django.db import models
 from django.urls import reverse
+from django.utils.translation import get_language
+
+
+def _localized(obj, field):
+    """Ruscha tilda ruscha matn (bo'sh bo'lmasa), aks holda o'zbekcha."""
+    if get_language() == "ru":
+        value = getattr(obj, f"{field}_ru", "")
+        if value:
+            return value
+    return getattr(obj, field)
 
 
 class Category(models.Model):
     name = models.CharField("Nomi", max_length=80)
+    name_ru = models.CharField("Nomi (ruscha)", max_length=80, blank=True)
     slug = models.SlugField(unique=True)
 
     class Meta:
@@ -14,16 +25,25 @@ class Category(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def title(self):
+        return _localized(self, "name")
+
+    def get_absolute_url(self):
+        return f"{reverse('shop:home')}?cat={self.slug}"
+
 
 class Product(models.Model):
     category = models.ForeignKey(
         Category, related_name="products", on_delete=models.CASCADE, verbose_name="Kategoriya"
     )
     name = models.CharField("Nomi", max_length=160)
+    name_ru = models.CharField("Nomi (ruscha)", max_length=160, blank=True)
     slug = models.SlugField(unique=True)
     description = models.TextField("Tavsif", blank=True)
+    description_ru = models.TextField("Tavsif (ruscha)", blank=True)
     price = models.PositiveIntegerField("Narxi (so'm)")
-    image = models.ImageField("Rasm", upload_to="products/", blank=True)
+    image = models.ImageField("Asosiy rasm", upload_to="products/", blank=True)
     sizes = models.CharField(
         "O'lchamlar (vergul bilan)", max_length=80, default="S,M,L,XL",
         help_text="Masalan: S,M,L,XL",
@@ -43,8 +63,41 @@ class Product(models.Model):
         return reverse("shop:product", args=[self.slug])
 
     @property
+    def title(self):
+        return _localized(self, "name")
+
+    @property
+    def text(self):
+        return _localized(self, "description")
+
+    @property
     def size_list(self):
         return [s.strip() for s in self.sizes.split(",") if s.strip()]
+
+    @property
+    def images(self):
+        """Asosiy rasm + galereya rasmlari (tartib bilan)."""
+        result = []
+        if self.image:
+            result.append(self.image)
+        result.extend(g.image for g in self.gallery.all() if g.image)
+        return result
+
+
+class ProductImage(models.Model):
+    product = models.ForeignKey(
+        Product, related_name="gallery", on_delete=models.CASCADE, verbose_name="Mahsulot"
+    )
+    image = models.ImageField("Rasm", upload_to="products/gallery/")
+    position = models.PositiveSmallIntegerField("Tartib", default=0)
+
+    class Meta:
+        verbose_name = "Qo'shimcha rasm"
+        verbose_name_plural = "Qo'shimcha rasmlar"
+        ordering = ["position", "id"]
+
+    def __str__(self):
+        return f"{self.product.name} — rasm #{self.pk}"
 
 
 class Order(models.Model):

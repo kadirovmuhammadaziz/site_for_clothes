@@ -1,10 +1,12 @@
 {% extends "shop/base.html" %}
-{% block title %}Rahmat — ATELIER{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Rahmat" %} — ATELIER{% endblock %}
+{% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
 {% block content %}
 <section class="thanks">
-  <p class="eyebrow">Buyurtma #{{ order.pk }}</p>
-  <h1>Rahmat, {{ order.full_name }}!</h1>
-  <p>Buyurtmangiz qabul qilindi. Tez orada {{ order.phone }} raqamiga qo'ng'iroq qilamiz.</p>
-  <a class="btn" href="{% url 'shop:home' %}">Do'konga qaytish</a>
+  <p class="eyebrow">{% blocktrans with n=order.pk %}Buyurtma #{{ n }}{% endblocktrans %}</p>
+  <h1>{% blocktrans with name=order.full_name %}Rahmat, {{ name }}!{% endblocktrans %}</h1>
+  <p>{% blocktrans with phone=order.phone %}Buyurtmangiz qabul qilindi. Tez orada {{ phone }} raqamiga qo'ng'iroq qilamiz.{% endblocktrans %}</p>
+  <a class="btn" href="{% url 'shop:home' %}">{% trans "Do'konga qaytish" %}</a>
 </section>
 {% endblock %}

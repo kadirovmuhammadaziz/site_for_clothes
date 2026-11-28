@@ -1,22 +1,40 @@
-{% load static %}<!doctype html>
-<html lang="uz">
+{% load static i18n shop_extras %}{% get_current_language as LANG %}{% languages as LANGS %}<!doctype html>
+<html lang="{{ LANG }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}ATELIER — kiyim do'koni{% endblock %}</title>
+  <title>{% block title %}{% trans "ATELIER — kiyim do'koni" %}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{% trans "ATELIER — zamonaviy kiyimlar onlayn do'koni: ko'ylaklar, shimlar va ustki kiyim." %}{% endblock %}">
+  {% block robots %}{% endblock %}
+  <link rel="canonical" href="{% canonical_url %}">
+  {% for code, name in LANGS %}<link rel="alternate" hreflang="{{ code }}" href="{% abs_lang_url code %}">
+  {% endfor %}<link rel="alternate" hreflang="x-default" href="{% abs_lang_url 'uz' %}">
+  {% block og %}
+  <meta property="og:site_name" content="ATELIER">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{% trans "ATELIER — kiyim do'koni" %}">
+  <meta property="og:description" content="{% trans "ATELIER — zamonaviy kiyimlar onlayn do'koni: ko'ylaklar, shimlar va ustki kiyim." %}">
+  <meta property="og:url" content="{% canonical_url %}">
+  {% endblock %}
+  <meta property="og:locale" content="{% if LANG == 'ru' %}ru_RU{% else %}uz_UZ{% endif %}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231a1a1a'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='%23faf8f5' font-family='Georgia,serif'%3EA%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'shop/style.css' %}">
+  {% block extra_head %}{% endblock %}
 </head>
 <body>
   <header class="site-header">
     <div class="wrap header-row">
       <a href="{% url 'shop:home' %}" class="logo">ATELIER</a>
       <form class="search" action="{% url 'shop:home' %}" method="get" role="search">
-        <input type="search" name="q" value="{{ q|default:'' }}" placeholder="Qidirish…" aria-label="Qidirish">
+        <input type="search" name="q" value="{{ q|default:'' }}" placeholder="{% trans "Qidirish…" %}" aria-label="{% trans "Qidirish" %}">
       </form>
-      <a href="{% url 'shop:cart' %}" class="cart-link">Savat
+      <nav class="lang" aria-label="{% trans "Til" %}">
+        {% for code, name in LANGS %}<a href="{% lang_url code %}" lang="{{ code }}" hreflang="{{ code }}" title="{{ name }}"{% if code == LANG %} class="on" aria-current="true"{% endif %}>{{ code|upper }}</a>{% endfor %}
+      </nav>
+      <a href="{% url 'shop:cart' %}" class="cart-link">{% trans "Savat" %}
         {% if cart_count %}<span class="badge">{{ cart_count }}</span>{% endif %}
       </a>
     </div>
@@ -27,7 +45,8 @@
   </main>
 
   <footer class="site-footer">
-    <div class="wrap">© ATELIER. Barcha huquqlar himoyalangan.</div>
+    <div class="wrap">{% trans "© ATELIER. Barcha huquqlar himoyalangan." %}</div>
   </footer>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

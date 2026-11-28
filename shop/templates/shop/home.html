@@ -1,14 +1,17 @@
 {% extends "shop/base.html" %}
+{% load i18n %}
+{% block title %}{% if active_category %}{{ active_category.title }} — ATELIER{% else %}{% trans "ATELIER — kiyim do'koni" %}{% endif %}{% endblock %}
+{% block robots %}{% if q %}<meta name="robots" content="noindex,follow">{% endif %}{% endblock %}
 {% block content %}
 <section class="hero">
-  <p class="eyebrow">Yangi kolleksiya</p>
-  <h1>Sizga mos kiyim, har kuni.</h1>
+  <p class="eyebrow">{% trans "Yangi kolleksiya" %}</p>
+  <h1>{% trans "Sizga mos kiyim, har kuni." %}</h1>
 </section>
 
-<nav class="filters" aria-label="Kategoriyalar">
-  <a href="{% url 'shop:home' %}" class="chip {% if not active_category %}on{% endif %}">Hammasi</a>
+<nav class="filters" aria-label="{% trans "Kategoriyalar" %}">
+  <a href="{% url 'shop:home' %}" class="chip {% if not active_category %}on{% endif %}">{% trans "Hammasi" %}</a>
   {% for c in categories %}
-    <a href="?cat={{ c.slug }}" class="chip {% if active_category == c %}on{% endif %}">{{ c.name }}</a>
+    <a href="?cat={{ c.slug }}" class="chip {% if active_category == c %}on{% endif %}">{{ c.title }}</a>
   {% endfor %}
 </nav>
 
@@ -17,6 +20,6 @@
     {% for p in products %}{% include "shop/_card.html" %}{% endfor %}
   </div>
 {% else %}
-  <p class="empty">Hozircha mahsulot topilmadi.</p>
+  <p class="empty">{% trans "Hozircha mahsulot topilmadi." %}</p>
 {% endif %}
 {% endblock %}
