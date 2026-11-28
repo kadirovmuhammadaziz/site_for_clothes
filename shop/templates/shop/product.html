@@ -1,0 +1,40 @@
+{% extends "shop/base.html" %}
+{% load humanize %}
+{% block title %}{{ product.name }} — ATELIER{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'shop:home' %}">← Orqaga</a>
+<section class="detail">
+  <div class="detail-img">
+    {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}">{% else %}<span class="noimg">ATELIER</span>{% endif %}
+  </div>
+  <div class="detail-info">
+    <p class="eyebrow">{{ product.category.name }}</p>
+    <h1>{{ product.name }}</h1>
+    <p class="price big">{{ product.price|intcomma }} so'm</p>
+    <p class="desc">{{ product.description|linebreaksbr }}</p>
+
+    <form method="post" action="{% url 'shop:cart_add' product.id %}">
+      {% csrf_token %}
+      {% if product.size_list %}
+        <fieldset class="sizes">
+          <legend>O'lcham</legend>
+          {% for s in product.size_list %}
+            <label class="size">
+              <input type="radio" name="size" value="{{ s }}" {% if forloop.first %}checked{% endif %}>
+              <span>{{ s }}</span>
+            </label>
+          {% endfor %}
+        </fieldset>
+      {% endif %}
+      <button class="btn" type="submit">Savatga qo'shish</button>
+    </form>
+  </div>
+</section>
+
+{% if related %}
+<h2 class="section-title">Shunga o'xshash</h2>
+<div class="grid">
+  {% for p in related %}{% include "shop/_card.html" %}{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

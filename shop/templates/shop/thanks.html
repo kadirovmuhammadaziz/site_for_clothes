@@ -1,0 +1,10 @@
+{% extends "shop/base.html" %}
+{% block title %}Rahmat — ATELIER{% endblock %}
+{% block content %}
+<section class="thanks">
+  <p class="eyebrow">Buyurtma #{{ order.pk }}</p>
+  <h1>Rahmat, {{ order.full_name }}!</h1>
+  <p>Buyurtmangiz qabul qilindi. Tez orada {{ order.phone }} raqamiga qo'ng'iroq qilamiz.</p>
+  <a class="btn" href="{% url 'shop:home' %}">Do'konga qaytish</a>
+</section>
+{% endblock %}

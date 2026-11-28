@@ -1,0 +1,39 @@
+{% extends "shop/base.html" %}
+{% load humanize %}
+{% block title %}Savat — ATELIER{% endblock %}
+{% block content %}
+<h1 class="page-title">Savat</h1>
+{% if items %}
+  <div class="rows">
+    {% for i in items %}
+    <div class="row">
+      <div class="row-img">
+        {% if i.product.image %}<img src="{{ i.product.image.url }}" alt="">{% else %}<span class="noimg sm">A</span>{% endif %}
+      </div>
+      <div class="row-info">
+        <a href="{{ i.product.get_absolute_url }}">{{ i.product.name }}</a>
+        {% if i.size %}<span class="muted">O'lcham: {{ i.size }}</span>{% endif %}
+        <span class="muted">{{ i.product.price|intcomma }} so'm</span>
+      </div>
+      <form class="qty" method="post" action="{% url 'shop:cart_update' i.key %}">
+        {% csrf_token %}
+        <input type="number" name="quantity" value="{{ i.quantity }}" min="0" max="99" aria-label="Soni">
+        <button class="link" type="submit">Yangilash</button>
+      </form>
+      <div class="row-sum">{{ i.subtotal|intcomma }} so'm</div>
+      <form method="post" action="{% url 'shop:cart_remove' i.key %}">
+        {% csrf_token %}
+        <button class="link danger" type="submit" aria-label="O'chirish">✕</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="total-bar">
+    <span>Jami</span><strong>{{ total|intcomma }} so'm</strong>
+  </div>
+  <a class="btn" href="{% url 'shop:checkout' %}">Buyurtma berish</a>
+{% else %}
+  <p class="empty">Savat bo'sh.</p>
+  <a class="btn" href="{% url 'shop:home' %}">Xarid qilish</a>
+{% endif %}
+{% endblock %}

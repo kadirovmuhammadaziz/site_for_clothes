@@ -1,0 +1,22 @@
+{% extends "shop/base.html" %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Yangi kolleksiya</p>
+  <h1>Sizga mos kiyim, har kuni.</h1>
+</section>
+
+<nav class="filters" aria-label="Kategoriyalar">
+  <a href="{% url 'shop:home' %}" class="chip {% if not active_category %}on{% endif %}">Hammasi</a>
+  {% for c in categories %}
+    <a href="?cat={{ c.slug }}" class="chip {% if active_category == c %}on{% endif %}">{{ c.name }}</a>
+  {% endfor %}
+</nav>
+
+{% if products %}
+  <div class="grid">
+    {% for p in products %}{% include "shop/_card.html" %}{% endfor %}
+  </div>
+{% else %}
+  <p class="empty">Hozircha mahsulot topilmadi.</p>
+{% endif %}
+{% endblock %}
