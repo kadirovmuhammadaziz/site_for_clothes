@@ -32,7 +32,7 @@
   <div class="total-bar">
     <span>{% trans "Jami" %}</span><strong>{{ total|intcomma }} {% trans "so'm" %}</strong>
   </div>
-  <a class="btn" href="{% url 'shop:checkout' %}">{% trans "Buyurtma berish" %}</a>
+  <a class="btn btn-round" href="{% url 'shop:checkout' %}">{% trans "Buyurtma berish" %}</a>
 {% else %}
   <p class="empty">{% trans "Savat bo'sh." %}</p>
   <a class="btn" href="{% url 'shop:home' %}">{% trans "Xarid qilish" %}</a>
