@@ -1,18 +1,25 @@
 """Yangi buyurtmani Telegram botga yuborish."""
 
 import logging
+from urllib.parse import quote
 
 import requests
 from django.conf import settings
+from django.utils import timezone
 
 log = logging.getLogger(__name__)
 
 
 def format_order(order):
-    lines = [f"🛍 Yangi buyurtma #{order.pk}", ""]
+    lines = [f"🛍 Yangi buyurtma #{order.pk}"]
+    if order.created:
+        lines.append(f"🕒 {timezone.localtime(order.created):%d.%m.%Y %H:%M}")
+    lines.append("")
     lines.append(f"👤 {order.full_name}")
     lines.append(f"📞 {order.phone}")
-    lines.append(f"📍 {order.address}")
+    lines.append(f"📍 Manzil: {order.address}")
+    # Telegram bu havolani bosiladigan qiladi: xaritada manzilni ochadi
+    lines.append(f"🗺 https://www.google.com/maps/search/?api=1&query={quote(order.address)}")
     if order.comment:
         lines.append(f"💬 {order.comment}")
     lines.append("")
@@ -22,7 +29,8 @@ def format_order(order):
         lines.append(f"• {item.name}{size} × {item.quantity} = {item.subtotal:,} so'm")
     lines.append("")
     lines.append(f"💰 Jami: {order.total:,} so'm")
-    return "\n".join(lines)
+    text = "\n".join(lines)
+    return text if len(text) <= 4000 else text[:3990] + "…"  # Telegram chegarasi: 4096 belgi
 
 
 def notify_order(order):

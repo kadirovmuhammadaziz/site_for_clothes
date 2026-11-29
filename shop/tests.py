@@ -493,3 +493,56 @@ class AdminCategoryTests(TestCase):
     def test_product_form_has_add_category_shortcut(self):
         r = self.client.get("/admin/shop/product/add/")
         self.assertContains(r, "add_id_category")  # Kategoriya yonidagi "+" belgisi
+
+
+class TelegramOrderMessageTests(TestCase):
+    def _order(self, address="Toshkent sh., Chilonzor 7, 12-uy"):
+        from .models import OrderItem
+
+        order = Order.objects.create(full_name="Ali Valiyev", phone="+998901234567", address=address,
+                                     comment="Kechqurun", total=300000)
+        OrderItem.objects.create(order=order, name="Ko'ylak", size="M", color="Oq", price=150000, quantity=2)
+        return order
+
+    def test_message_contains_address_phone_map_link_and_time(self):
+        from .telegram import format_order
+
+        text = format_order(self._order())
+        self.assertIn("📍 Manzil: Toshkent sh., Chilonzor 7, 12-uy", text)
+        self.assertIn("📞 +998901234567", text)
+        self.assertIn("https://www.google.com/maps/search/?api=1&query=Toshkent%20sh.%2C%20Chilonzor%207%2C%2012-uy", text)
+        self.assertRegex(text, r"🕒 \d{2}\.\d{2}\.\d{4} \d{2}:\d{2}")
+        self.assertIn("Ko'ylak (M, Oq) × 2", text)
+
+    def test_notify_posts_message_with_address_to_telegram(self):
+        from .telegram import notify_order
+
+        with self.settings(TELEGRAM_BOT_TOKEN="123:abc", TELEGRAM_CHAT_ID="555"):
+            with patch("shop.telegram.requests.post") as post:
+                post.return_value.raise_for_status.return_value = None
+                self.assertTrue(notify_order(self._order()))
+        args, kwargs = post.call_args
+        self.assertEqual(args[0], "https://api.telegram.org/bot123:abc/sendMessage")
+        self.assertEqual(kwargs["json"]["chat_id"], "555")
+        self.assertIn("Chilonzor 7", kwargs["json"]["text"])
+
+    def test_very_long_comment_is_truncated_to_telegram_limit(self):
+        from .telegram import format_order
+
+        order = self._order()
+        order.address = "x" * 5000
+        self.assertLessEqual(len(format_order(order)), 4000)
+
+    @patch("shop.telegram.requests.post")
+    def test_full_checkout_sends_address_to_bot(self, post):
+        post.return_value.raise_for_status.return_value = None
+        cat = Category.objects.create(name="K", slug="k")
+        prod = Product.objects.create(category=cat, name="Oq ko'ylak", slug="oq-k", price=1000, sizes="M")
+        self.client.post(reverse("shop:cart_add", args=[prod.id]), {"size": "M"})
+        with self.settings(TELEGRAM_BOT_TOKEN="1:t", TELEGRAM_CHAT_ID="9"):
+            self.client.post(
+                reverse("shop:checkout"),
+                {"full_name": "Ali", "phone": "+998901234567", "address": "Samarqand, Registon 1"},
+            )
+        self.assertEqual(post.call_count, 1)
+        self.assertIn("Samarqand, Registon 1", post.call_args.kwargs["json"]["text"])

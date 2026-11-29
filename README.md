@@ -49,6 +49,13 @@ export TELEGRAM_CHAT_ID="<buyurtmalar keladigan chat id>"
 
 Telegram ishlamasa ham buyurtma saqlanadi (admin panelda ko'rinadi).
 
+Botga har bir buyurtma bilan birga mijozning ismi, telefoni, **manzili** (va xaritada ochadigan havola),
+izohi, mahsulotlar (o'lcham va rang bilan) hamda jami summa yuboriladi.
+
+`TELEGRAM_CHAT_ID` ni topish: botga biror xabar yozing (yoki `/start` bosing), so'ng brauzerda
+`https://api.telegram.org/bot<TOKEN>/getUpdates` ni oching: javobdagi `"chat":{"id": ...}` shu raqam.
+Guruhga yuborish uchun botni guruhga qo'shing; guruh id si `-` bilan boshlanadi.
+
 ## Production uchun muhit o'zgaruvchilari
 
 | O'zgaruvchi | Izoh |
