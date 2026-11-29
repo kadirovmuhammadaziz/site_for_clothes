@@ -29,6 +29,10 @@
     <div class="wrap header-row">
       <a href="{% url 'shop:home' %}" class="logo">ATELIER</a>
       <form class="search" action="{% url 'shop:home' %}" method="get" role="search">
+        <select name="cat" aria-label="{% trans "Kategoriyalar" %}">
+          <option value="">{% trans "Hammasi" %}</option>
+          {% for c in search_categories %}<option value="{{ c.slug }}"{% if c.slug == search_cat %} selected{% endif %}>{{ c.title }}</option>{% endfor %}
+        </select>
         <input type="search" name="q" value="{{ q|default:'' }}" placeholder="{% trans "Qidirish…" %}" aria-label="{% trans "Qidirish" %}">
       </form>
       <nav class="lang" aria-label="{% trans "Til" %}">

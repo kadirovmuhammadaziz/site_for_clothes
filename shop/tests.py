@@ -388,3 +388,31 @@ class ProductColorTests(TestCase):
     def test_russian_page_translates_known_color_names(self):
         r = self.client.get("/ru/product/%s/" % self.p.slug)
         self.assertContains(r, "Чёрный")
+
+
+class SearchCategoryTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.a = Category.objects.create(name="Ko'ylaklar", name_ru="Рубашки", slug="koylaklar")
+        cls.b = Category.objects.create(name="Shimlar", name_ru="Брюки", slug="shimlar")
+        Category.objects.create(name="Bo'sh kategoriya", slug="bosh")  # mahsulotsiz ham ko'rinadi
+        Product.objects.create(category=cls.a, name="Oq ko'ylak", slug="oq", price=1000)
+        Product.objects.create(category=cls.b, name="Qora shim", slug="qora-shim", price=2000)
+
+    def test_search_box_lists_all_categories_on_every_page(self):
+        for url in (reverse("shop:home"), reverse("shop:cart"), reverse("shop:product", args=["oq"])):
+            r = self.client.get(url)
+            self.assertContains(r, 'name="cat"')
+            for slug in ("koylaklar", "shimlar", "bosh"):
+                self.assertContains(r, f'value="{slug}"')
+
+    def test_selected_category_and_text_search_work_together(self):
+        r = self.client.get(reverse("shop:home"), {"cat": "shimlar", "q": "qora"})
+        self.assertEqual([p.slug for p in r.context["products"]], ["qora-shim"])
+        r = self.client.get(reverse("shop:home"), {"cat": "koylaklar", "q": "qora"})
+        self.assertEqual(list(r.context["products"]), [])
+        r = self.client.get(reverse("shop:home"), {"cat": "shimlar"})
+        self.assertContains(r, 'value="shimlar" selected')
+
+    def test_russian_category_names_in_search_box(self):
+        self.assertContains(self.client.get("/ru/"), "Рубашки")
