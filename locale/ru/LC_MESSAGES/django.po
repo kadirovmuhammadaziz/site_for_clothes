@@ -72,6 +72,12 @@ msgstr "Размер: %(size)s"
 msgid "Soni"
 msgstr "Количество"
 
+msgid "Kamaytirish"
+msgstr "Уменьшить"
+
+msgid "Ko'paytirish"
+msgstr "Увеличить"
+
 msgid "Yangilash"
 msgstr "Обновить"
 

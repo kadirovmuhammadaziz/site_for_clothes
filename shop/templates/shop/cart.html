@@ -18,8 +18,12 @@
       </div>
       <form class="qty" method="post" action="{% url 'shop:cart_update' i.key %}">
         {% csrf_token %}
-        <input type="number" name="quantity" value="{{ i.quantity }}" min="0" max="99" aria-label="{% trans "Soni" %}">
-        <button class="link" type="submit">{% trans "Yangilash" %}</button>
+        <div class="stepper">
+          <button type="button" class="step" data-step="-1" aria-label="{% trans "Kamaytirish" %}"{% if i.quantity <= 1 %} disabled{% endif %}>−</button>
+          <input type="number" name="quantity" value="{{ i.quantity }}" min="1" max="99" aria-label="{% trans "Soni" %}">
+          <button type="button" class="step" data-step="1" aria-label="{% trans "Ko'paytirish" %}"{% if i.quantity >= 99 %} disabled{% endif %}>+</button>
+        </div>
+        <noscript><button class="link" type="submit">{% trans "Yangilash" %}</button></noscript>
       </form>
       <div class="row-sum">{{ i.subtotal|intcomma }} {% trans "so'm" %}</div>
       <form method="post" action="{% url 'shop:cart_remove' i.key %}">
@@ -38,3 +42,4 @@
   <a class="btn" href="{% url 'shop:home' %}">{% trans "Xarid qilish" %}</a>
 {% endif %}
 {% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'shop/cart.js' %}" defer></script>{% endblock %}
