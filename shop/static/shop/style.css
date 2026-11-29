@@ -64,6 +64,11 @@ h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(34px, 6vw, 58
 .btn { display: inline-block; background: var(--accent); color: #fff; border: 0; padding: 14px 28px; border-radius: 4px; font: inherit; font-weight: 500; cursor: pointer; letter-spacing: .02em; }
 .btn:hover { opacity: .88; }
 .btn-round { border-radius: 999px; padding-inline: 36px; }
+.btn-round { transition: background-color .25s ease, transform .2s ease; }
+.btn-round:hover { background: #8c5a3c; opacity: 1; animation: btn-pop .35s ease forwards; }
+.btn-round:active { transform: scale(.96); animation: none; }
+@keyframes btn-pop { 0% { transform: scale(1); } 40% { transform: scale(.92); } 100% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .btn-round:hover { animation: none; } }
 
 .rows { border-top: 1px solid var(--line); }
 .row { display: grid; grid-template-columns: 72px 1fr auto auto auto; gap: 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }
