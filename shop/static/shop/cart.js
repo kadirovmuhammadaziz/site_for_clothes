@@ -1,4 +1,4 @@
-// Savat: "−" / "+" tugmalari sonni o'zgartiradi va formani o'zi yuboradi.
+// Savat: son faqat "−" / "+" tugmalari bilan o'zgaradi va forma o'zi yuboriladi.
 (function () {
   document.querySelectorAll("form.qty").forEach(function (form) {
     var input = form.querySelector("input[name=quantity]");
@@ -6,6 +6,10 @@
     var plus = form.querySelector("[data-step='1']");
     if (!input || !minus || !plus) return;
     var timer = null;
+
+    // Sonni qo'lda yozib bo'lmaydi: faqat "−" va "+" orqali o'zgaradi.
+    input.readOnly = true;
+    input.tabIndex = -1;
 
     function clamp(n) {
       var min = parseInt(input.min, 10) || 1, max = parseInt(input.max, 10) || 99;
@@ -29,6 +33,5 @@
         queueSubmit();
       });
     });
-    input.addEventListener("change", function () { sync(); queueSubmit(); });
   });
 })();
