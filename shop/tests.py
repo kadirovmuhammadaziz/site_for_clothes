@@ -423,3 +423,8 @@ class SearchCategoryTests(TestCase):
         counts = {c.slug: c.n for c in r.context["categories"]}
         self.assertEqual(counts, {"koylaklar": 1, "shimlar": 1, "bosh": 0})
         self.assertEqual(r.context["total_count"], 2)
+
+    def test_dropdown_script_is_loaded_and_native_select_kept_as_fallback(self):
+        r = self.client.get(reverse("shop:home"))
+        self.assertContains(r, "shop/dropdown.js")
+        self.assertContains(r, '<select name="cat"')
