@@ -69,6 +69,12 @@ msgstr "Фото %(n)s"
 msgid "O'lcham: %(size)s"
 msgstr "Размер: %(size)s"
 
+msgid "Rang"
+msgstr "Цвет"
+
+msgid "Rang: %(color)s"
+msgstr "Цвет: %(color)s"
+
 msgid "Soni"
 msgstr "Количество"
 

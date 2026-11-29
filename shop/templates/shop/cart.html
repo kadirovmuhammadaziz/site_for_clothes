@@ -14,6 +14,7 @@
       <div class="row-info">
         <a href="{{ i.product.get_absolute_url }}">{{ i.product.title }}</a>
         {% if i.size %}<span class="muted">{% blocktrans with size=i.size %}O'lcham: {{ size }}{% endblocktrans %}</span>{% endif %}
+        {% if i.color %}<span class="muted">{% blocktrans with color=i.color %}Rang: {{ color }}{% endblocktrans %}</span>{% endif %}
         <span class="muted">{{ i.product.price|intcomma }} {% trans "so'm" %}</span>
       </div>
       <form class="qty" method="post" action="{% url 'shop:cart_update' i.key %}">

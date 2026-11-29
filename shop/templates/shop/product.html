@@ -51,6 +51,17 @@
           {% endfor %}
         </fieldset>
       {% endif %}
+      {% if product.color_options %}
+        <fieldset class="sizes colors">
+          <legend>{% trans "Rang" %}</legend>
+          {% for c in product.color_options %}
+            <label class="size color">
+              <input type="radio" name="color" value="{{ c.name }}" {% if forloop.first %}checked{% endif %}>
+              <span>{% if c.hex %}<i class="dot" style="background:{{ c.hex }}"></i>{% endif %}{{ c.label }}</span>
+            </label>
+          {% endfor %}
+        </fieldset>
+      {% endif %}
       <button class="btn" type="submit">{% trans "Savatga qo'shish" %}</button>
     </form>
   </div>

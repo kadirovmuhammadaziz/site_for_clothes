@@ -1,4 +1,4 @@
-"""Session asosidagi savat. Kalit: "<product_id>:<size>"."""
+"""Session asosidagi savat. Kalit: "<product_id>:<size>" yoki "<product_id>:<size>:<color>"."""
 
 from .models import Product
 
@@ -11,14 +11,14 @@ class Cart:
         self.data = self.session.setdefault(SESSION_KEY, {})
 
     @staticmethod
-    def _key(product_id, size):
-        return f"{product_id}:{size}"
+    def _key(product_id, size, color=""):
+        return f"{product_id}:{size}:{color}" if color else f"{product_id}:{size}"
 
     def _save(self):
         self.session.modified = True
 
-    def add(self, product, size="", quantity=1):
-        key = self._key(product.id, size)
+    def add(self, product, size="", color="", quantity=1):
+        key = self._key(product.id, size, color)
         self.data[key] = self.data.get(key, 0) + quantity
         self._save()
 
@@ -45,7 +45,8 @@ class Cart:
         products = Product.objects.in_bulk(ids)
         result = []
         for key, qty in self.data.items():
-            pid, size = key.split(":", 1)
+            pid, size, *rest = key.split(":", 2)
+            color = rest[0] if rest else ""
             product = products.get(int(pid))
             if product is None or not product.is_active:
                 continue
@@ -54,6 +55,7 @@ class Cart:
                     "key": key,
                     "product": product,
                     "size": size,
+                    "color": color,
                     "quantity": qty,
                     "subtotal": product.price * qty,
                 }

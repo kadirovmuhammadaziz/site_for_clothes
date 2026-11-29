@@ -55,7 +55,7 @@ class ProductAdmin(admin.ModelAdmin):
     inlines = [ProductImageInline]
     list_per_page = 30
     fieldsets = [
-        ("Asosiy", {"fields": ["name", "slug", "category", "price", "sizes", "is_active"]}),
+        ("Asosiy", {"fields": ["name", "slug", "category", "price", "sizes", "colors", "is_active"]}),
         ("Rasm", {"fields": ["image", "preview_large"]}),
         ("Tavsif", {"fields": ["description"]}),
         (
@@ -76,8 +76,8 @@ class ProductAdmin(admin.ModelAdmin):
 class OrderItemInline(admin.TabularInline):
     model = OrderItem
     extra = 0
-    fields = ["name", "size", "price", "quantity"]
-    readonly_fields = ["name", "size", "price", "quantity"]
+    fields = ["name", "size", "color", "price", "quantity"]
+    readonly_fields = ["name", "size", "color", "price", "quantity"]
     can_delete = False
 
     def has_add_permission(self, request, obj=None):

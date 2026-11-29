@@ -17,7 +17,8 @@ def format_order(order):
         lines.append(f"💬 {order.comment}")
     lines.append("")
     for item in order.items.all():
-        size = f" ({item.size})" if item.size else ""
+        parts = [p for p in (item.size, item.color) if p]
+        size = f" ({', '.join(parts)})" if parts else ""
         lines.append(f"• {item.name}{size} × {item.quantity} = {item.subtotal:,} so'm")
     lines.append("")
     lines.append(f"💰 Jami: {order.total:,} so'm")

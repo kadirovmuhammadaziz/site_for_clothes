@@ -325,3 +325,66 @@ class AdminTests(TestCase):
 
     def test_product_list_shows_editable_price(self):
         self.assertContains(self.client.get("/admin/shop/product/"), 'name="form-0-price"')
+
+
+class ProductColorTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cat = Category.objects.create(name="Ko'ylaklar", slug="koylaklar")
+        cls.p = Product.objects.create(
+            category=cat, name="Rangli ko'ylak", slug="rangli-koylak", price=100000,
+            sizes="S,M", colors="Qora, Oq, Ko'k",
+        )
+        cls.plain = Product.objects.create(
+            category=cat, name="Rangsiz ko'ylak", slug="rangsiz-koylak", price=90000, sizes="S,M",
+        )
+
+    def test_product_page_shows_color_choices(self):
+        r = self.client.get(reverse("shop:product", args=[self.p.slug]))
+        self.assertContains(r, 'name="color"', count=3)
+        r = self.client.get(reverse("shop:product", args=[self.plain.slug]))
+        self.assertNotContains(r, 'name="color"')
+
+    def test_same_size_different_color_are_separate_lines(self):
+        url = reverse("shop:cart_add", args=[self.p.id])
+        self.client.post(url, {"size": "M", "color": "Qora"})
+        self.client.post(url, {"size": "M", "color": "Oq"})
+        self.client.post(url, {"size": "M", "color": "Oq"})
+        items = self.client.get(reverse("shop:cart")).context["items"]
+        self.assertEqual(sorted((i["color"], i["quantity"]) for i in items), [("Oq", 2), ("Qora", 1)])
+
+    def test_invalid_color_falls_back_and_plain_product_has_no_color(self):
+        self.client.post(reverse("shop:cart_add", args=[self.p.id]), {"size": "S", "color": "Yo'q"})
+        self.client.post(reverse("shop:cart_add", args=[self.plain.id]), {"size": "S", "color": "Qora"})
+        colors = {i["product"].slug: i["color"] for i in self.client.get(reverse("shop:cart")).context["items"]}
+        self.assertEqual(colors, {"rangli-koylak": "Qora", "rangsiz-koylak": ""})
+
+    @patch("shop.views.notify_order")
+    def test_color_saved_in_order_and_telegram_text(self, notify):
+        self.client.post(reverse("shop:cart_add", args=[self.p.id]), {"size": "M", "color": "Ko'k"})
+        self.client.post(
+            reverse("shop:checkout"),
+            {"full_name": "Ali", "phone": "+998901234567", "address": "Toshkent"},
+        )
+        order = Order.objects.get()
+        self.assertEqual(order.items.get().color, "Ko'k")
+        from shop.telegram import format_order
+        self.assertIn("(M, Ko'k)", format_order(order))
+
+    def test_cart_quantity_update_and_remove_work_with_color_keys(self):
+        self.client.post(reverse("shop:cart_add", args=[self.p.id]), {"size": "M", "color": "Qora"})
+        key = self.client.get(reverse("shop:cart")).context["items"][0]["key"]
+        self.client.post(reverse("shop:cart_update", args=[key]), {"quantity": 4})
+        self.assertEqual(self.client.get(reverse("shop:cart")).context["items"][0]["quantity"], 4)
+        self.client.post(reverse("shop:cart_remove", args=[key]))
+        self.assertEqual(self.client.get(reverse("shop:cart")).context["items"], [])
+
+    def test_colon_or_slash_in_colors_is_rejected(self):
+        from django.core.exceptions import ValidationError
+        self.p.colors = "Qora/Oq"
+        with self.assertRaises(ValidationError):
+            self.p.full_clean()
+
+    def test_russian_page_translates_known_color_names(self):
+        r = self.client.get("/ru/product/%s/" % self.p.slug)
+        self.assertContains(r, "Чёрный")

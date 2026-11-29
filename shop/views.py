@@ -55,7 +55,12 @@ def cart_add(request, product_id):
     size = request.POST.get("size", "")
     if product.size_list and size not in product.size_list:
         size = product.size_list[0]
-    Cart(request).add(product, size)
+    color = request.POST.get("color", "")
+    if product.color_list and color not in product.color_list:
+        color = product.color_list[0]
+    if not product.color_list:
+        color = ""
+    Cart(request).add(product, size, color)
     return redirect("shop:cart")
 
 
@@ -104,6 +109,7 @@ def checkout(request):
                         product=i["product"],
                         name=i["product"].name,
                         size=i["size"],
+                        color=i["color"],
                         price=i["product"].price,
                         quantity=i["quantity"],
                     )

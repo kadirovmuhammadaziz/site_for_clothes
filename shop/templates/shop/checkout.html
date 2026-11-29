@@ -26,7 +26,7 @@
     <h2>{% trans "Sizning buyurtmangiz" %}</h2>
     <ul>
       {% for i in items %}
-        <li><span>{{ i.product.title }}{% if i.size %} ({{ i.size }}){% endif %} × {{ i.quantity }}</span>
+        <li><span>{{ i.product.title }}{% if i.size or i.color %} ({{ i.size }}{% if i.size and i.color %}, {% endif %}{{ i.color }}){% endif %} × {{ i.quantity }}</span>
             <span>{{ i.subtotal|intcomma }}</span></li>
       {% endfor %}
     </ul>

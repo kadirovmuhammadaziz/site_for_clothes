@@ -1,6 +1,9 @@
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 from django.utils.translation import get_language
+
+from .colors import describe
 
 
 def _localized(obj, field):
@@ -48,6 +51,10 @@ class Product(models.Model):
         "O'lchamlar (vergul bilan)", max_length=80, default="S,M,L,XL",
         help_text="Masalan: S,M,L,XL",
     )
+    colors = models.CharField(
+        "Ranglar (vergul bilan)", max_length=120, blank=True,
+        help_text="Masalan: Qora, Oq, Ko'k. Bo'sh qolsa, rang tanlanmaydi.",
+    )
     is_active = models.BooleanField("Sotuvda", default=True)
     created = models.DateTimeField(auto_now_add=True)
 
@@ -73,6 +80,21 @@ class Product(models.Model):
     @property
     def size_list(self):
         return [s.strip() for s in self.sizes.split(",") if s.strip()]
+
+    @property
+    def color_list(self):
+        return [c.strip() for c in self.colors.split(",") if c.strip()]
+
+    @property
+    def color_options(self):
+        lang = get_language()
+        return [describe(c, lang) for c in self.color_list]
+
+    def clean(self):
+        # ":" va "/" savat kaliti va manzilni buzadi
+        for field in ("sizes", "colors"):
+            if any(ch in getattr(self, field) for ch in ":/"):
+                raise ValidationError({field: 'Bu maydonda ":" va "/" belgilari bo\'lmasligi kerak.'})
 
     @property
     def images(self):
@@ -129,6 +151,7 @@ class OrderItem(models.Model):
     product = models.ForeignKey(Product, null=True, on_delete=models.SET_NULL)
     name = models.CharField(max_length=160)
     size = models.CharField(max_length=16, blank=True)
+    color = models.CharField(max_length=32, blank=True)
     price = models.PositiveIntegerField()
     quantity = models.PositiveIntegerField(default=1)
 
