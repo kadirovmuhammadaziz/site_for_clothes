@@ -416,3 +416,10 @@ class SearchCategoryTests(TestCase):
 
     def test_russian_category_names_in_search_box(self):
         self.assertContains(self.client.get("/ru/"), "Рубашки")
+
+    def test_home_category_chips_show_active_product_counts(self):
+        Product.objects.create(category=self.a, name="Yashirin ko'ylak", slug="yashirin-k", price=5, is_active=False)
+        r = self.client.get(reverse("shop:home"))
+        counts = {c.slug: c.n for c in r.context["categories"]}
+        self.assertEqual(counts, {"koylaklar": 1, "shimlar": 1, "bosh": 0})
+        self.assertEqual(r.context["total_count"], 2)

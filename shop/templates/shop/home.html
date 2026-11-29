@@ -9,9 +9,9 @@
 </section>
 
 <nav class="filters" aria-label="{% trans "Kategoriyalar" %}">
-  <a href="{% url 'shop:home' %}" class="chip {% if not active_category %}on{% endif %}">{% trans "Hammasi" %}</a>
+  <a href="{% url 'shop:home' %}" class="chip {% if not active_category %}on{% endif %}">{% trans "Hammasi" %}<span class="count">{{ total_count }}</span></a>
   {% for c in categories %}
-    <a href="?cat={{ c.slug }}" class="chip {% if active_category == c %}on{% endif %}">{{ c.title }}</a>
+    <a href="?cat={{ c.slug }}" class="chip {% if active_category == c %}on{% endif %}"{% if active_category == c %} aria-current="true"{% endif %}>{{ c.title }}<span class="count">{{ c.n }}</span></a>
   {% endfor %}
 </nav>
 

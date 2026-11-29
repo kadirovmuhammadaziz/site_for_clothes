@@ -1,6 +1,7 @@
 import logging
 
 from django.db import transaction
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -22,15 +23,17 @@ def home(request):
     q = request.GET.get("q", "").strip()
     if q:
         # Qidiruv ikkala tilda ham ishlaydi
-        from django.db.models import Q
-
         products = products.filter(Q(name__icontains=q) | Q(name_ru__icontains=q))
+    categories = list(
+        Category.objects.annotate(n=Count("products", filter=Q(products__is_active=True)))
+    )
     return render(
         request,
         "shop/home.html",
         {
             "products": products,
-            "categories": Category.objects.all(),
+            "categories": categories,
+            "total_count": sum(c.n for c in categories),
             "active_category": category,
             "q": q,
         },
