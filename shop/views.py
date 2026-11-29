@@ -2,7 +2,10 @@ import logging
 
 from django.db import transaction
 from django.db.models import Count, Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from .cart import Cart
@@ -135,3 +138,43 @@ def thanks(request, order_id):
         return redirect("shop:home")
     order = get_object_or_404(Order, pk=order_id)
     return render(request, "shop/thanks.html", {"order": order})
+
+
+def suggest(request):
+    """Qidiruv paneli uchun takliflar: kategoriyalar va mahsulotlar (JSON).
+
+    Moslashtirish Python'da (casefold) bajariladi, shuning uchun o'zbekcha ham,
+    ruscha (katta-kichik harfdan qat'i nazar) ham to'g'ri ishlaydi.
+    """
+    q = request.GET.get("q", "").strip()[:60]
+    if not q:
+        return JsonResponse({"categories": [], "products": []})
+    needle = q.casefold()
+
+    def hit(*values):
+        return any(needle in (v or "").casefold() for v in values)
+
+    categories = [c for c in Category.objects.all() if hit(c.name, c.name_ru)][:3]
+
+    qs = Product.objects.filter(is_active=True).select_related("category")
+    slug = request.GET.get("cat", "")
+    if slug:
+        qs = qs.filter(category__slug=slug)
+    found = [p for p in qs[:500] if hit(p.name, p.name_ru)]
+    found.sort(key=lambda p: (not p.title.casefold().startswith(needle), p.title.casefold()))
+
+    home = reverse("shop:home")
+    return JsonResponse(
+        {
+            "categories": [{"title": c.title, "url": f"{home}?cat={c.slug}"} for c in categories],
+            "products": [
+                {
+                    "title": p.title,
+                    "url": p.get_absolute_url(),
+                    "price": f"{p.price:,}".replace(",", " ") + " " + _("so'm"),
+                    "image": p.image.url if p.image else "",
+                }
+                for p in found[:6]
+            ],
+        }
+    )

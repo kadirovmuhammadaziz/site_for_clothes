@@ -428,3 +428,68 @@ class SearchCategoryTests(TestCase):
         r = self.client.get(reverse("shop:home"))
         self.assertContains(r, "shop/dropdown.js")
         self.assertContains(r, '<select name="cat"')
+
+
+class SuggestAndSearchButtonTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.a = Category.objects.create(name="Shimlar", name_ru="Брюки", slug="shimlar")
+        cls.b = Category.objects.create(name="Ko'ylaklar", name_ru="Рубашки", slug="koylaklar")
+        Product.objects.create(category=cls.a, name="Qora chinos shim", slug="chinos", price=259000)
+        Product.objects.create(category=cls.a, name="Shim jinsi", name_ru="Джинсы", slug="jinsi", price=289000)
+        Product.objects.create(category=cls.b, name="Oq ko'ylak", name_ru="Белая рубашка", slug="oq", price=189000)
+        Product.objects.create(category=cls.a, name="Yashirin shim", slug="yashirin", price=1, is_active=False)
+
+    def test_search_form_has_submit_button_and_suggest_url(self):
+        r = self.client.get(reverse("shop:home"))
+        self.assertContains(r, 'class="search-btn"')
+        self.assertContains(r, 'type="submit" class="search-btn"')
+        self.assertContains(r, "data-suggest-url=")
+        self.assertContains(r, "shop/suggest.js")
+
+    def test_suggest_returns_matching_categories_and_active_products_prefix_first(self):
+        data = self.client.get(reverse("shop:suggest"), {"q": "shim"}).json()
+        self.assertEqual([c["title"] for c in data["categories"]], ["Shimlar"])
+        self.assertTrue(data["categories"][0]["url"].endswith("?cat=shimlar"))
+        titles = [p["title"] for p in data["products"]]
+        self.assertEqual(titles, ["Shim jinsi", "Qora chinos shim"])  # "shim" bilan boshlanadigani birinchi
+        self.assertNotIn("Yashirin shim", titles)
+        self.assertEqual(data["products"][0]["price"], "289 000 so'm")
+
+    def test_suggest_empty_query_and_no_match(self):
+        self.assertEqual(self.client.get(reverse("shop:suggest")).json(), {"categories": [], "products": []})
+        data = self.client.get(reverse("shop:suggest"), {"q": "zzzz"}).json()
+        self.assertEqual(data, {"categories": [], "products": []})
+
+    def test_suggest_respects_selected_category(self):
+        data = self.client.get(reverse("shop:suggest"), {"q": "o", "cat": "koylaklar"}).json()
+        self.assertEqual([p["title"] for p in data["products"]], ["Oq ko'ylak"])
+
+    def test_suggest_russian_is_case_insensitive(self):
+        data = self.client.get("/ru/suggest/", {"q": "РУБАШ"}).json()
+        self.assertEqual([c["title"] for c in data["categories"]], ["Рубашки"])
+        self.assertEqual([p["title"] for p in data["products"]], ["Белая рубашка"])
+        data = self.client.get("/ru/suggest/", {"q": "джинс"}).json()
+        self.assertEqual([p["title"] for p in data["products"]], ["Джинсы"])
+
+
+class AdminCategoryTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        get_user_model().objects.create_superuser("boss", "b@b.uz", "pw12345!")
+        self.client.login(username="boss", password="pw12345!")
+
+    def test_category_can_be_created_in_admin_and_appears_in_search(self):
+        r = self.client.get("/admin/shop/category/add/")
+        self.assertEqual(r.status_code, 200)
+        r = self.client.post(
+            "/admin/shop/category/add/",
+            {"name": "Poyabzal", "name_ru": "Обувь", "slug": "poyabzal"},
+        )
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(Category.objects.filter(slug="poyabzal").exists())
+        self.assertContains(self.client.get(reverse("shop:home")), 'value="poyabzal"')
+
+    def test_product_form_has_add_category_shortcut(self):
+        r = self.client.get("/admin/shop/product/add/")
+        self.assertContains(r, "add_id_category")  # Kategoriya yonidagi "+" belgisi

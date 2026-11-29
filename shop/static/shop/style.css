@@ -23,7 +23,7 @@ img { max-width: 100%; display: block; }
 .site-header { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 10; }
 .header-row { display: flex; align-items: center; gap: 20px; padding-block: 14px; }
 .logo { font-family: var(--serif); font-size: 28px; font-weight: 600; letter-spacing: .22em; }
-.search { flex: 1; max-width: 340px; margin-left: auto; display: flex; gap: 6px; }
+.search { flex: 1; max-width: 420px; margin-left: auto; display: flex; gap: 6px; }
 .search select { flex: 0 0 auto; max-width: 140px; padding: 6px 28px 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237a756d' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center; -webkit-appearance: none; appearance: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; transition: border-color .2s ease, box-shadow .2s ease; }
 .search select:hover { border-color: var(--ink); }
 .search select:focus-visible, .search input:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(26, 26, 26, .08); }
@@ -169,3 +169,25 @@ h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(34px, 6vw, 58
 .dd-list li[aria-selected="true"] { font-weight: 600; }
 .dd-list li[aria-selected="true"]::after { content: "✓"; font-size: 13px; color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .dd-list { transition: none; } }
+
+/* Qidiruv tugmasi va takliflar (suggest.js) */
+.search { align-items: center; }
+.search-box { position: relative; flex: 1; min-width: 0; }
+.search-btn { flex: 0 0 auto; display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--accent); color: #fff; cursor: pointer; transition: background-color .2s ease, transform .2s ease; }
+.search-btn:hover { background: #8c5a3c; transform: scale(1.06); }
+.search-btn:active { transform: scale(.94); }
+.search-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sg { position: absolute; top: calc(100% + 8px); left: 0; right: 0; min-width: 260px; z-index: 30; max-height: min(70vh, 420px); overflow-y: auto; padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 36px rgba(26, 26, 26, .14); opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity .15s ease, transform .15s ease, visibility .15s; }
+.sg.show { opacity: 1; visibility: visible; transform: none; }
+.sg-cats { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 8px 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.sg-cat { padding: 5px 12px; border-radius: 999px; background: var(--card); font-size: 13px; font-weight: 500; transition: background-color .15s ease, color .15s ease; }
+.sg-cat:hover, .sg-cat.hl { background: var(--accent); color: #fff; }
+.sg-item { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; }
+.sg-item:hover, .sg-item.hl { background: var(--card); }
+.sg-thumb { flex: 0 0 auto; width: 40px; height: 52px; border-radius: 6px; overflow: hidden; background: var(--card); display: grid; place-items: center; font-family: var(--serif); color: var(--muted); }
+.sg-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.sg-info { display: flex; flex-direction: column; min-width: 0; }
+.sg-title { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sg-price { font-size: 13px; color: var(--muted); }
+.sg-empty { padding: 14px; font-size: 14px; color: var(--muted); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .sg { transition: none; } }
