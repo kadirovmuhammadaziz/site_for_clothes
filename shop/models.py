@@ -1,7 +1,9 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import get_language
+from django.utils.translation import gettext as _
 
 from .colors import describe
 
@@ -122,6 +124,81 @@ class ProductImage(models.Model):
         return f"{self.product.name} — rasm #{self.pk}"
 
 
+class PromoCode(models.Model):
+    PERCENT = "percent"
+    FIXED = "fixed"
+    KIND = [(PERCENT, "Foiz (%)"), (FIXED, "Aniq summa (so'm)")]
+
+    code = models.CharField(
+        "Promokod", max_length=32, unique=True,
+        help_text="Katta-kichik harf farqi yo'q. Masalan: YANGI10",
+    )
+    kind = models.CharField("Turi", max_length=8, choices=KIND, default=PERCENT)
+    value = models.PositiveIntegerField(
+        "Qiymati", help_text="Foiz bo'lsa 1-100, aniq summa bo'lsa so'mda."
+    )
+    min_order = models.PositiveIntegerField(
+        "Minimal buyurtma (so'm)", default=0, help_text="0 bo'lsa, cheklov yo'q."
+    )
+    max_uses = models.PositiveIntegerField(
+        "Necha marta ishlatilishi mumkin", null=True, blank=True,
+        help_text="Bo'sh qolsa, cheklanmagan.",
+    )
+    used_count = models.PositiveIntegerField("Ishlatilgan", default=0, editable=False)
+    valid_until = models.DateTimeField("Amal qilish muddati", null=True, blank=True)
+    is_active = models.BooleanField("Faol", default=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Promokod"
+        verbose_name_plural = "Promokodlar"
+        ordering = ["-created"]
+
+    def __str__(self):
+        return self.code
+
+    @staticmethod
+    def normalize(code):
+        return (code or "").strip().upper()
+
+    def save(self, *args, **kwargs):
+        self.code = self.normalize(self.code)
+        super().save(*args, **kwargs)
+
+    def clean(self):
+        self.code = self.normalize(self.code)
+        if self.kind == self.PERCENT and not 1 <= (self.value or 0) <= 100:
+            raise ValidationError({"value": "Foiz 1 dan 100 gacha bo'lishi kerak."})
+        if self.kind == self.FIXED and not (self.value or 0) > 0:
+            raise ValidationError({"value": "Summa 0 dan katta bo'lishi kerak."})
+
+    @property
+    def label(self):
+        return f"{self.value}%" if self.kind == self.PERCENT else f"{self.value:,} so'm"
+
+    def applicable(self, subtotal, now=None):
+        """(ok, sabab). Sabab — foydalanuvchiga ko'rsatiladigan tarjima qilingan matn."""
+        now = now or timezone.now()
+        if not self.is_active:
+            return False, _("Promokod topilmadi yoki faol emas.")
+        if self.valid_until and self.valid_until < now:
+            return False, _("Promokodning muddati tugagan.")
+        if self.max_uses is not None and self.used_count >= self.max_uses:
+            return False, _("Bu promokod to'liq ishlatilgan.")
+        if subtotal < self.min_order:
+            return False, _("Bu promokod uchun buyurtma kamida %(amount)s so'm bo'lishi kerak.") % {
+                "amount": f"{self.min_order:,}".replace(",", " ")
+            }
+        return True, ""
+
+    def discount_for(self, subtotal):
+        if self.kind == self.PERCENT:
+            amount = subtotal * self.value // 100
+        else:
+            amount = self.value
+        return max(0, min(amount, subtotal))
+
+
 class Order(models.Model):
     STATUS = [
         ("new", "Yangi"),
@@ -134,7 +211,9 @@ class Order(models.Model):
     address = models.TextField("Manzil")
     comment = models.TextField("Izoh", blank=True)
     status = models.CharField("Holati", max_length=12, choices=STATUS, default="new")
-    total = models.PositiveIntegerField("Jami (so'm)", default=0)
+    promo_code = models.CharField("Promokod", max_length=32, blank=True)
+    discount = models.PositiveIntegerField("Chegirma (so'm)", default=0)
+    total = models.PositiveIntegerField("Jami (so'm)", default=0, help_text="Chegirmadan keyingi summa.")
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:

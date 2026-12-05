@@ -52,6 +52,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "shop.context_processors.cart",
                 "shop.context_processors.search_categories",
+                "shop.context_processors.favorites",
             ],
         },
     },
@@ -104,3 +105,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Telegram: token va chat id FAQAT muhit o'zgaruvchilaridan olinadi (kodga yozilmaydi)
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
+# Inline tugmalar (webhook) uchun: Telegram har so'rovda shu sirni sarlavhada yuboradi
+TELEGRAM_WEBHOOK_SECRET = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
+# Ixtiyoriy: tugmalarni faqat shu Telegram foydalanuvchilar (id, vergul bilan) bosa oladi
+TELEGRAM_ADMIN_IDS = [i.strip() for i in os.environ.get("TELEGRAM_ADMIN_IDS", "").split(",") if i.strip()]

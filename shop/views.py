@@ -1,17 +1,23 @@
 import logging
 
+from django.contrib import messages
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from .cart import Cart
+from .favorites import Favorites
 from .forms import OrderForm
-from .models import Category, Order, OrderItem, Product
+from .models import Category, Order, OrderItem, Product, PromoCode
+from .sizes import size_rows
 from .telegram import notify_order
+
+MAX_PROMO_FAILS = 8  # bir sessiyada noto'g'ri promokod urinishlari (taxmin qilib topishga qarshi)
 
 log = logging.getLogger(__name__)
 
@@ -52,7 +58,11 @@ def product_detail(request, slug):
     related = Product.objects.filter(category=product.category, is_active=True).exclude(
         pk=product.pk
     )[:4]
-    return render(request, "shop/product.html", {"product": product, "related": related})
+    return render(
+        request,
+        "shop/product.html",
+        {"product": product, "related": related, "size_rows": size_rows(product.size_list)},
+    )
 
 
 @require_POST
@@ -72,7 +82,52 @@ def cart_add(request, product_id):
 
 def cart_detail(request):
     cart = Cart(request)
-    return render(request, "shop/cart.html", {"items": cart.items(), "total": cart.total})
+    items = cart.items()
+    pricing = cart.pricing(items)
+    return render(
+        request,
+        "shop/cart.html",
+        {
+            "items": items,
+            "total": pricing["total"],
+            "subtotal": pricing["subtotal"],
+            "discount": pricing["discount"],
+            "promo": pricing["promo"],
+            "promo_error": pricing["promo_error"],
+        },
+    )
+
+
+@require_POST
+def promo_apply(request):
+    fails = request.session.get("promo_fails", 0)
+    if fails >= MAX_PROMO_FAILS:
+        messages.error(request, _("Juda ko'p urinish. Keyinroq qayta urinib ko'ring."))
+        return redirect("shop:cart")
+    cart = Cart(request)
+    code = PromoCode.normalize(request.POST.get("code"))[:32]
+    if not code:
+        return redirect("shop:cart")
+    promo = PromoCode.objects.filter(code=code).first()
+    subtotal = sum(i["subtotal"] for i in cart.items())
+    if promo:
+        ok, reason = promo.applicable(subtotal)
+    else:
+        ok, reason = False, _("Promokod topilmadi yoki faol emas.")
+    if ok:
+        cart.set_promo(code)
+        request.session["promo_fails"] = 0
+        messages.success(request, _("Promokod qo'llandi."))
+    else:
+        request.session["promo_fails"] = fails + 1
+        messages.error(request, reason)
+    return redirect("shop:cart")
+
+
+@require_POST
+def promo_remove(request):
+    Cart(request).clear_promo()
+    return redirect("shop:cart")
 
 
 @require_POST
@@ -97,6 +152,7 @@ def checkout(request):
     items = cart.items()
     if not items:
         return redirect("shop:cart")
+    pricing = cart.pricing(items)
 
     if request.method == "POST":
         form = OrderForm(request.POST)
@@ -105,9 +161,29 @@ def checkout(request):
                 # Bot: buyurtma yaratilmaydi, lekin xato ham ko'rsatilmaydi.
                 log.warning("Spam (honeypot) aniqlandi, buyurtma yaratilmadi.")
                 return redirect("shop:home")
+            if pricing["promo_error"]:
+                # Promokod mijoz ko'rgandan keyin yaroqsiz bo'lib qoldi: jimgina qimmatroq
+                # narxda buyurtma yaratmaymiz, yangi summani ko'rsatib, qayta tasdiqlashni so'raymiz.
+                messages.error(request, pricing["promo_error"])
+                cart.clear_promo()
+                return redirect("shop:checkout")
+            promo, discount = pricing["promo"], pricing["discount"]
             with transaction.atomic():
+                if promo:
+                    # Limitni atomik band qilamiz: ikki kishi oxirgi o'rinni birdaniga olmasin
+                    taken = (
+                        PromoCode.objects.filter(pk=promo.pk)
+                        .filter(Q(max_uses__isnull=True) | Q(used_count__lt=F("max_uses")))
+                        .update(used_count=F("used_count") + 1)
+                    )
+                    if not taken:
+                        messages.error(request, _("Bu promokod to'liq ishlatilgan."))
+                        cart.clear_promo()
+                        return redirect("shop:checkout")
                 order = form.save(commit=False)
-                order.total = sum(i["subtotal"] for i in items)
+                order.promo_code = promo.code if promo else ""
+                order.discount = discount
+                order.total = pricing["subtotal"] - discount
                 order.save()
                 OrderItem.objects.bulk_create(
                     OrderItem(
@@ -128,7 +204,17 @@ def checkout(request):
     else:
         form = OrderForm()
     return render(
-        request, "shop/checkout.html", {"form": form, "items": items, "total": cart.total}
+        request,
+        "shop/checkout.html",
+        {
+            "form": form,
+            "items": items,
+            "total": pricing["total"],
+            "subtotal": pricing["subtotal"],
+            "discount": pricing["discount"],
+            "promo": pricing["promo"],
+            "promo_error": pricing["promo_error"],
+        },
     )
 
 
@@ -178,3 +264,30 @@ def suggest(request):
             ],
         }
     )
+
+
+def favorites(request):
+    ids = Favorites(request).ids()
+    found = Product.objects.filter(pk__in=ids, is_active=True).select_related("category")
+    by_id = {p.pk: p for p in found}
+    products = [by_id[i] for i in ids if i in by_id]  # oxirgi qo'shilgani birinchi
+    return render(request, "shop/favorites.html", {"products": products})
+
+
+@require_POST
+def favorite_toggle(request, product_id):
+    product = get_object_or_404(Product, pk=product_id, is_active=True)
+    favs = Favorites(request)
+    active = favs.toggle(product.pk)
+    wants_json = (
+        request.headers.get("x-requested-with") == "XMLHttpRequest"
+        or "application/json" in request.headers.get("accept", "")
+    )
+    if wants_json:
+        return JsonResponse({"active": active, "count": len(favs)})
+    target = request.POST.get("next", "")
+    if not url_has_allowed_host_and_scheme(
+        target, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        target = product.get_absolute_url()
+    return redirect(target)

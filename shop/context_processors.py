@@ -1,4 +1,5 @@
 from .cart import Cart
+from .favorites import Favorites
 from .models import Category
 
 
@@ -12,3 +13,8 @@ def search_categories(request):
         "search_categories": list(Category.objects.all()),
         "search_cat": request.GET.get("cat", ""),
     }
+
+
+def favorites(request):
+    favs = Favorites(request)
+    return {"fav_ids": set(favs.ids()), "fav_count": len(favs)}

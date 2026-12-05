@@ -30,6 +30,11 @@
             <span>{{ i.subtotal|intcomma }}</span></li>
       {% endfor %}
     </ul>
+    {% if discount %}
+    <div class="total-bar sub"><span>{% blocktrans with code=promo.code %}Promokod {{ code }}{% endblocktrans %}</span><span>−{{ discount|intcomma }} {% trans "so'm" %}</span></div>
+    {% elif promo_error %}
+    <p class="err">{{ promo_error }}</p>
+    {% endif %}
     <div class="total-bar"><span>{% trans "Jami" %}</span><strong>{{ total|intcomma }} {% trans "so'm" %}</strong></div>
     <p class="muted">{% trans "To'lov yetkazib berilganda." %}</p>
   </aside>

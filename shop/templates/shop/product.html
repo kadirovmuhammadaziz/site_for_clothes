@@ -62,8 +62,28 @@
           {% endfor %}
         </fieldset>
       {% endif %}
-      <button class="btn" type="submit">{% trans "Savatga qo'shish" %}</button>
+      <div class="buy-row">
+        <button class="btn" type="submit">{% trans "Savatga qo'shish" %}</button>
+      </div>
     </form>
+    <div class="buy-extra">
+      {% include "shop/_fav_button.html" with product=product %}
+    </div>
+
+    {% if size_rows %}
+    <details class="size-guide">
+      <summary>{% trans "O'lchamlar jadvali" %}</summary>
+      <table>
+        <thead>
+          <tr><th>{% trans "O'lcham" %}</th><th>{% trans "Ko'krak, sm" %}</th><th>{% trans "Bel, sm" %}</th><th>{% trans "Son, sm" %}</th></tr>
+        </thead>
+        <tbody>
+          {% for r in size_rows %}<tr><th scope="row">{{ r.size }}</th><td>{{ r.chest }}</td><td>{{ r.waist }}</td><td>{{ r.hips }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      <p class="muted">{% trans "Ko'krak, bel va son aylanasini yumshoq o'lchov lentasi bilan, kiyimsiz o'lchang. Ikki o'lcham orasida bo'lsangiz, kattasini tanlang." %}</p>
+    </details>
+    {% endif %}
   </div>
 </section>
 

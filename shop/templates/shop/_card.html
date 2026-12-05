@@ -1,10 +1,13 @@
 {% load humanize i18n %}
-<a class="card" href="{{ p.get_absolute_url }}">
-  <div class="card-img">
-    {% if p.image %}<img src="{{ p.image.url }}" alt="{{ p.title }}" loading="lazy">{% else %}<span class="noimg">ATELIER</span>{% endif %}
-  </div>
-  <div class="card-body">
-    <h3>{{ p.title }}</h3>
-    <p class="price">{{ p.price|intcomma }} {% trans "so'm" %}</p>
-  </div>
-</a>
+<div class="card">
+  <a class="card-main" href="{{ p.get_absolute_url }}">
+    <div class="card-img">
+      {% if p.image %}<img src="{{ p.image.url }}" alt="{{ p.title }}" loading="lazy">{% else %}<span class="noimg">ATELIER</span>{% endif %}
+    </div>
+    <div class="card-body">
+      <h3>{{ p.title }}</h3>
+      <p class="price">{{ p.price|intcomma }} {% trans "so'm" %}</p>
+    </div>
+  </a>
+  {% include "shop/_fav_button.html" with product=p %}
+</div>

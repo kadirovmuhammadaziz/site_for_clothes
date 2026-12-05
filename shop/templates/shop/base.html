@@ -43,6 +43,10 @@
       <nav class="lang" aria-label="{% trans "Til" %}">
         {% for code, name in LANGS %}<a href="{% lang_url code %}" lang="{{ code }}" hreflang="{{ code }}" title="{{ name }}"{% if code == LANG %} class="on" aria-current="true"{% endif %}>{{ code|upper }}</a>{% endfor %}
       </nav>
+      <a href="{% url 'shop:favorites' %}" class="fav-link" aria-label="{% trans "Sevimlilar" %}" title="{% trans "Sevimlilar" %}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.6-9.3-9.1C1.1 8.6 3 5 6.4 5c2 0 3.5 1.1 4.3 2.4.4.6 1 .6 1.4 0C12.9 6.1 14.4 5 16.4 5 19.8 5 21.7 8.6 21.3 11.9 19 16.4 12 21 12 21z"/></svg>
+        <span class="badge" data-fav-count{% if not fav_count %} hidden{% endif %}>{{ fav_count }}</span>
+      </a>
       <a href="{% url 'shop:cart' %}" class="cart-link">{% trans "Savat" %}
         {% if cart_count %}<span class="badge">{{ cart_count }}</span>{% endif %}
       </a>
@@ -50,6 +54,9 @@
   </header>
 
   <main class="wrap">
+    {% if messages %}
+      <ul class="messages" role="status">{% for m in messages %}<li class="msg {{ m.tags }}">{{ m }}</li>{% endfor %}</ul>
+    {% endif %}
     {% block content %}{% endblock %}
   </main>
 
@@ -59,6 +66,7 @@
   <script src="{% static 'shop/dropdown.js' %}" defer></script>
   <script src="{% static 'shop/suggest.js' %}" defer></script>
   <script src="{% static 'shop/bg.js' %}" defer></script>
+  <script src="{% static 'shop/favorites.js' %}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -147,3 +147,66 @@ msgstr "Введите имя полностью."
 
 msgid "Telefon raqamini to'g'ri kiriting. Masalan: +998 90 123 45 67"
 msgstr "Введите номер телефона правильно. Например: +998 90 123 45 67"
+
+msgid "Promokod topilmadi yoki faol emas."
+msgstr "Промокод не найден или не активен."
+
+msgid "Promokodning muddati tugagan."
+msgstr "Срок действия промокода истёк."
+
+msgid "Bu promokod to'liq ishlatilgan."
+msgstr "Этот промокод уже использован полностью."
+
+msgid "Bu promokod uchun buyurtma kamida %(amount)s so'm bo'lishi kerak."
+msgstr "Для этого промокода сумма заказа должна быть не менее %(amount)s сум."
+
+msgid "Juda ko'p urinish. Keyinroq qayta urinib ko'ring."
+msgstr "Слишком много попыток. Попробуйте позже."
+
+msgid "Promokod qo'llandi."
+msgstr "Промокод применён."
+
+msgid "Promokod"
+msgstr "Промокод"
+
+msgid "Promokod: %(code)s"
+msgstr "Промокод: %(code)s"
+
+msgid "Promokod %(code)s"
+msgstr "Промокод %(code)s"
+
+msgid "Qo'llash"
+msgstr "Применить"
+
+msgid "Olib tashlash"
+msgstr "Убрать"
+
+msgid "Oraliq summa"
+msgstr "Промежуточная сумма"
+
+msgid "Chegirma"
+msgstr "Скидка"
+
+msgid "Sevimlilar"
+msgstr "Избранное"
+
+msgid "Sevimlilarga qo'shish"
+msgstr "Добавить в избранное"
+
+msgid "Hozircha sevimli mahsulot yo'q. Yurakcha belgisini bossangiz, mahsulot shu yerga qo'shiladi."
+msgstr "Пока нет избранных товаров. Нажмите на сердечко, и товар появится здесь."
+
+msgid "O'lchamlar jadvali"
+msgstr "Таблица размеров"
+
+msgid "Ko'krak, sm"
+msgstr "Грудь, см"
+
+msgid "Bel, sm"
+msgstr "Талия, см"
+
+msgid "Son, sm"
+msgstr "Бёдра, см"
+
+msgid "Ko'krak, bel va son aylanasini yumshoq o'lchov lentasi bilan, kiyimsiz o'lchang. Ikki o'lcham orasida bo'lsangiz, kattasini tanlang."
+msgstr "Измерьте обхват груди, талии и бёдер мягкой сантиметровой лентой без одежды. Если вы между двумя размерами, выбирайте больший."

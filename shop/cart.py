@@ -1,8 +1,11 @@
 """Session asosidagi savat. Kalit: "<product_id>:<size>" yoki "<product_id>:<size>:<color>"."""
 
-from .models import Product
+from django.utils.translation import gettext as _
+
+from .models import Product, PromoCode
 
 SESSION_KEY = "cart"
+PROMO_KEY = "promo"
 
 
 class Cart:
@@ -38,7 +41,48 @@ class Cart:
 
     def clear(self):
         self.session[SESSION_KEY] = {}
+        self.session.pop(PROMO_KEY, None)
         self._save()
+
+    # --- promokod ---
+    @property
+    def promo_code(self):
+        return self.session.get(PROMO_KEY, "")
+
+    def set_promo(self, code):
+        self.session[PROMO_KEY] = PromoCode.normalize(code)
+        self._save()
+
+    def clear_promo(self):
+        if PROMO_KEY in self.session:
+            del self.session[PROMO_KEY]
+            self._save()
+
+    def pricing(self, items=None):
+        """Narxlar: oraliq summa, chegirma, to'lanadigan summa va qo'llangan promokod.
+
+        Promokod har safar qayta tekshiriladi (muddat, limit, minimal summa o'zgargan bo'lishi mumkin).
+        Yaroqsiz bo'lsa chegirma berilmaydi va `promo_error` da sababi qaytadi.
+        """
+        items = self.items() if items is None else items
+        subtotal = sum(i["subtotal"] for i in items)
+        promo, discount, error = None, 0, ""
+        code = self.promo_code
+        if code:
+            found = PromoCode.objects.filter(code=code).first()
+            if found is None:
+                ok, error = False, _("Promokod topilmadi yoki faol emas.")
+            else:
+                ok, error = found.applicable(subtotal)
+            if ok:
+                promo, discount = found, found.discount_for(subtotal)
+        return {
+            "subtotal": subtotal,
+            "discount": discount,
+            "total": subtotal - discount,
+            "promo": promo,
+            "promo_error": error,
+        }
 
     def items(self):
         ids = {int(k.split(":", 1)[0]) for k in self.data}

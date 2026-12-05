@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.db.models import Count
 from django.utils.html import format_html
 
-from .models import Category, Order, OrderItem, Product, ProductImage
+from .models import Category, Order, OrderItem, Product, ProductImage, PromoCode
 
 admin.site.site_header = "ATELIER boshqaruvi"
 admin.site.site_title = "ATELIER"
@@ -92,8 +92,12 @@ class OrderAdmin(admin.ModelAdmin):
     list_filter = ["status", "created"]
     search_fields = ["full_name", "phone", "id"]
     date_hierarchy = "created"
-    readonly_fields = ["full_name", "phone", "address", "comment", "total", "created"]
-    fields = ["status", "full_name", "phone", "address", "comment", "total", "created"]
+    readonly_fields = [
+        "full_name", "phone", "address", "comment", "promo_code", "discount", "total", "created",
+    ]
+    fields = [
+        "status", "full_name", "phone", "address", "comment", "promo_code", "discount", "total", "created",
+    ]
     inlines = [OrderItemInline]
     actions = ["mark_confirmed", "mark_delivered", "mark_cancelled"]
 
@@ -122,3 +126,21 @@ class OrderAdmin(admin.ModelAdmin):
     def mark_cancelled(self, request, queryset):
         n = queryset.update(status="cancelled")
         self.message_user(request, f"{n} ta buyurtma bekor qilindi.")
+
+
+@admin.register(PromoCode)
+class PromoCodeAdmin(admin.ModelAdmin):
+    list_display = ["code", "discount_label", "min_order", "usage", "valid_until", "is_active"]
+    list_editable = ["is_active"]
+    list_filter = ["is_active", "kind"]
+    search_fields = ["code"]
+    readonly_fields = ["used_count", "created"]
+    fields = ["code", "kind", "value", "min_order", "max_uses", "valid_until", "is_active", "used_count", "created"]
+
+    @admin.display(description="Chegirma")
+    def discount_label(self, obj):
+        return obj.label
+
+    @admin.display(description="Ishlatilgan")
+    def usage(self, obj):
+        return f"{obj.used_count} / {obj.max_uses}" if obj.max_uses is not None else f"{obj.used_count} / ∞"

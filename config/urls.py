@@ -7,6 +7,7 @@ from django.urls import include, path
 
 from shop.sitemaps import CategorySitemap, HomeSitemap, ProductSitemap
 from shop.views_seo import robots_txt
+from shop.views_telegram import telegram_webhook
 
 sitemaps = {
     "home": HomeSitemap,
@@ -19,6 +20,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("sitemap.xml", sitemap, {"sitemaps": sitemaps}, name="sitemap"),
     path("robots.txt", robots_txt, name="robots"),
+    path("telegram/webhook/", telegram_webhook, name="telegram_webhook"),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 # /uz/... va /ru/... — har tilning o'z manzili (SEO uchun ham to'g'ri)

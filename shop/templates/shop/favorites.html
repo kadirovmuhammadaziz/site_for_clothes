@@ -1,0 +1,15 @@
+{% extends "shop/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Sevimlilar" %} — ATELIER{% endblock %}
+{% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+<h1 class="page-title" data-favorites-page>{% trans "Sevimlilar" %}</h1>
+{% if products %}
+  <div class="grid">
+    {% for p in products %}{% include "shop/_card.html" %}{% endfor %}
+  </div>
+{% else %}
+  <p class="empty">{% trans "Hozircha sevimli mahsulot yo'q. Yurakcha belgisini bossangiz, mahsulot shu yerga qo'shiladi." %}</p>
+  <a class="btn" href="{% url 'shop:home' %}">{% trans "Xarid qilish" %}</a>
+{% endif %}
+{% endblock %}

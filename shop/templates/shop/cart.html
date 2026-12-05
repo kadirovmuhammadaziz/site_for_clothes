@@ -34,6 +34,27 @@
     </div>
     {% endfor %}
   </div>
+  <div class="promo">
+    {% if promo %}
+      <form method="post" action="{% url 'shop:promo_remove' %}" class="promo-applied">
+        {% csrf_token %}
+        <span>🏷 {% blocktrans with code=promo.code %}Promokod: {{ code }}{% endblocktrans %}</span>
+        <button class="link" type="submit">{% trans "Olib tashlash" %}</button>
+      </form>
+    {% else %}
+      <form method="post" action="{% url 'shop:promo_apply' %}" class="promo-form">
+        {% csrf_token %}
+        <label class="sr-only" for="promo-code">{% trans "Promokod" %}</label>
+        <input id="promo-code" type="text" name="code" maxlength="32" placeholder="{% trans "Promokod" %}" autocomplete="off" autocapitalize="characters">
+        <button class="btn btn-small" type="submit">{% trans "Qo'llash" %}</button>
+      </form>
+      {% if promo_error %}<p class="err">{{ promo_error }}</p>{% endif %}
+    {% endif %}
+  </div>
+  {% if discount %}
+  <div class="total-bar sub"><span>{% trans "Oraliq summa" %}</span><span>{{ subtotal|intcomma }} {% trans "so'm" %}</span></div>
+  <div class="total-bar sub"><span>{% trans "Chegirma" %}</span><span>−{{ discount|intcomma }} {% trans "so'm" %}</span></div>
+  {% endif %}
   <div class="total-bar">
     <span>{% trans "Jami" %}</span><strong>{{ total|intcomma }} {% trans "so'm" %}</strong>
   </div>
